@@ -4,7 +4,7 @@ import { Loader2, Image as ImageIcon, FileType, Zap } from "lucide-react";
 // FIX: Added 'as any' to bypass the Meta error or use the correct Vite syntax
 const BASE_URL =
   (import.meta as any).env.VITE_BACKEND_URL ||
-  "https://makeitdone-api.onrender.com";
+  "https://makeitdone-api.onrender.com/";
 
 export default function App() {
   const [serverReady, setServerReady] = useState(false);
