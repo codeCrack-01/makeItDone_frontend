@@ -115,13 +115,13 @@ export default function App() {
             <FileInput onChange={(e) => setFile(e.target.files?.[0] || null)} />
             <div className="grid grid-cols-2 gap-2 mt-4">
               <CustomButton
-                onClick={() => handleSingleUpload("/images/png_to_jpg")}
+                onClick={() => handleSingleUpload("api/images/png_to_jpg")}
               >
                 PNG to JPG
               </CustomButton>
               <CustomButton
                 variant="outline"
-                onClick={() => handleSingleUpload("/images/jpg_to_png")}
+                onClick={() => handleSingleUpload("api/images/jpg_to_png")}
               >
                 JPG to PNG
               </CustomButton>
@@ -135,14 +135,16 @@ export default function App() {
             <FileInput onChange={(e) => setFile(e.target.files?.[0] || null)} />
             <div className="flex flex-col gap-2 mt-4">
               <CustomButton
-                onClick={() => handleSingleUpload("/images/compress_to_200kb")}
+                onClick={() =>
+                  handleSingleUpload("api/images/compress_to_200kb")
+                }
               >
                 Compress to 200KB
               </CustomButton>
               <CustomButton
                 variant="ghost"
                 onClick={() =>
-                  handleSingleUpload("/images/remove_transparency")
+                  handleSingleUpload("api/images/remove_transparency")
                 }
               >
                 Remove Transparency
@@ -178,7 +180,7 @@ export default function App() {
                 <CustomButton
                   variant="outline"
                   className="w-full"
-                  onClick={() => handleSingleUpload("/pdf/pdf_to_images")}
+                  onClick={() => handleSingleUpload("api/pdf/pdf_to_images")}
                 >
                   Extract to ZIP
                 </CustomButton>
