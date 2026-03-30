@@ -18,7 +18,7 @@ export default function App() {
     let isMounted = true;
     const checkServer = async () => {
       try {
-        const res = await fetch(`${BASE_URL}/health`, { cache: "no-store" });
+        const res = await fetch(`${BASE_URL}health`, { cache: "no-store" });
         if (res.ok && isMounted) {
           setServerReady(true);
           setLoadingServer(false);
