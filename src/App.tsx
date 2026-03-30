@@ -7,7 +7,7 @@ import {
   Zap,
 } from "lucide-react";
 
-const BASE_URL = "https://makeitdone-api.onrender.com";
+const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
 export default function App() {
   const [serverReady, setServerReady] = useState(false);
