@@ -1,19 +1,17 @@
-import { useEffect, useState } from "react";
-import {
-  Loader2,
-  FileUp,
-  Image as ImageIcon,
-  FileType,
-  Zap,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Loader2, Image as ImageIcon, FileType, Zap } from "lucide-react";
 
-const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+// FIX: Added 'as any' to bypass the Meta error or use the correct Vite syntax
+const BASE_URL =
+  (import.meta as any).env.VITE_BACKEND_URL ||
+  "https://makeitdone-api.onrender.com";
 
 export default function App() {
   const [serverReady, setServerReady] = useState(false);
   const [loadingServer, setLoadingServer] = useState(true);
-  const [file, setFile] = useState(null);
-  const [files, setFiles] = useState([]);
+  const [file, setFile] = useState<File | null>(null);
+  // FIX: Defined the state as an array of Files
+  const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -26,7 +24,9 @@ export default function App() {
           setLoadingServer(false);
           return;
         }
-      } catch (err) {}
+      } catch (err) {
+        return err;
+      }
       setTimeout(checkServer, 5000);
     };
     checkServer();
@@ -35,7 +35,8 @@ export default function App() {
     };
   }, []);
 
-  const downloadBlob = async (res, fallbackName) => {
+  // FIX: Added types for res and fallbackName
+  const downloadBlob = async (res: Response, fallbackName: string) => {
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -44,7 +45,8 @@ export default function App() {
     a.click();
   };
 
-  const handleSingleUpload = async (endpoint) => {
+  // FIX: Added string type for endpoint
+  const handleSingleUpload = async (endpoint: string) => {
     if (!file) return alert("Select a file first");
     setLoading(true);
     const formData = new FormData();
@@ -55,6 +57,24 @@ export default function App() {
         body: formData,
       });
       await downloadBlob(res, "processed_file");
+    } catch {
+      alert("Request failed");
+    }
+    setLoading(false);
+  };
+
+  const handleMultiUpload = async () => {
+    if (!files.length) return alert("Select images first");
+    setLoading(true);
+    const formData = new FormData();
+    files.forEach((f) => formData.append("files", f));
+
+    try {
+      const res = await fetch(`${BASE_URL}/pdf/images_to_pdf`, {
+        method: "POST",
+        body: formData,
+      });
+      await downloadBlob(res, "output.pdf");
     } catch {
       alert("Request failed");
     }
@@ -75,13 +95,12 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-4xl mx-auto space-y-10">
-        {/* Hero Header */}
         <header className="text-center space-y-3">
           <div className="inline-flex items-center justify-center p-2 bg-blue-100 rounded-full mb-2">
             <Zap className="w-6 h-6 text-blue-600" />
           </div>
           <h1 className="text-5xl font-black text-slate-900 tracking-tight">
-            MakeItDone Dashboard
+            Converter Dashboard
           </h1>
           <p className="text-slate-500 text-lg">
             Simple, powerful, and fast file utilities.
@@ -89,12 +108,11 @@ export default function App() {
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Image Conversion */}
           <SectionCard
             title="Image Conversion"
             icon={<ImageIcon className="w-5 h-5 text-blue-500" />}
           >
-            <FileInput onChange={(e) => setFile(e.target.files[0])} />
+            <FileInput onChange={(e) => setFile(e.target.files?.[0] || null)} />
             <div className="grid grid-cols-2 gap-2 mt-4">
               <CustomButton
                 onClick={() => handleSingleUpload("/images/png_to_jpg")}
@@ -110,12 +128,11 @@ export default function App() {
             </div>
           </SectionCard>
 
-          {/* Image Optimization */}
           <SectionCard
             title="Optimization"
             icon={<Zap className="w-5 h-5 text-orange-500" />}
           >
-            <FileInput onChange={(e) => setFile(e.target.files[0])} />
+            <FileInput onChange={(e) => setFile(e.target.files?.[0] || null)} />
             <div className="flex flex-col gap-2 mt-4">
               <CustomButton
                 onClick={() => handleSingleUpload("/images/compress_to_200kb")}
@@ -133,7 +150,6 @@ export default function App() {
             </div>
           </SectionCard>
 
-          {/* PDF Tools */}
           <SectionCard
             title="PDF Management"
             icon={<FileType className="w-5 h-5 text-red-500" />}
@@ -146,12 +162,9 @@ export default function App() {
                 </label>
                 <FileInput
                   multiple
-                  onChange={(e) => setFiles([...e.target.files])}
+                  onChange={(e) => setFiles(Array.from(e.target.files || []))}
                 />
-                <CustomButton
-                  className="w-full"
-                  onClick={() => handleSingleUpload("/pdf/images_to_pdf")}
-                >
+                <CustomButton className="w-full" onClick={handleMultiUpload}>
                   Create PDF
                 </CustomButton>
               </div>
@@ -159,7 +172,9 @@ export default function App() {
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   PDF to Images
                 </label>
-                <FileInput onChange={(e) => setFile(e.target.files[0])} />
+                <FileInput
+                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                />
                 <CustomButton
                   variant="outline"
                   className="w-full"
@@ -173,7 +188,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* Global Loading Overlay */}
       {loading && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="bg-white p-8 rounded-2xl shadow-2xl flex flex-col items-center gap-4">
@@ -188,9 +202,20 @@ export default function App() {
   );
 }
 
-/* --- Styled Components --- */
+/* --- Fixed Component Props Types --- */
 
-const SectionCard = ({ title, icon, children, className = "" }) => (
+interface SectionProps {
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}
+const SectionCard = ({
+  title,
+  icon,
+  children,
+  className = "",
+}: SectionProps) => (
   <div
     className={`bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow ${className}`}
   >
@@ -202,13 +227,19 @@ const SectionCard = ({ title, icon, children, className = "" }) => (
   </div>
 );
 
+interface ButtonProps {
+  children: React.ReactNode;
+  onClick: () => void;
+  variant?: "primary" | "outline" | "ghost";
+  className?: string;
+}
 const CustomButton = ({
   children,
   onClick,
   variant = "primary",
   className = "",
-}) => {
-  const styles = {
+}: ButtonProps) => {
+  const styles: Record<string, string> = {
     primary: "bg-slate-900 text-white hover:bg-slate-800 shadow-sm",
     outline:
       "border border-slate-200 bg-transparent text-slate-700 hover:bg-slate-50",
@@ -224,20 +255,19 @@ const CustomButton = ({
   );
 };
 
-const FileInput = ({ multiple = false, onChange }) => (
+const FileInput = ({
+  multiple = false,
+  onChange,
+}: {
+  multiple?: boolean;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) => (
   <div className="relative group">
     <input
       type="file"
       multiple={multiple}
       onChange={onChange}
-      className="block w-full text-sm text-slate-500
-        file:mr-4 file:py-2 file:px-4
-        file:rounded-full file:border-0
-        file:text-sm file:font-semibold
-        file:bg-blue-50 file:text-blue-700
-        hover:file:bg-blue-100 cursor-pointer
-        border border-dashed border-slate-300 rounded-xl p-4
-        group-hover:border-blue-400 transition-colors"
+      className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-dashed border-slate-300 rounded-xl p-4 group-hover:border-blue-400 transition-colors"
     />
   </div>
 );
