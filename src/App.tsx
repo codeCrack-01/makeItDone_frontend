@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
+import {
+  Loader2,
+  FileUp,
+  Image as ImageIcon,
+  FileType,
+  Zap,
+} from "lucide-react";
 
-const BASE_URL = "https://makeitdone-api.onrender.com"; // no trailing slash
+const BASE_URL = "https://makeitdone-api.onrender.com";
 
 export default function App() {
   const [serverReady, setServerReady] = useState(false);
@@ -9,30 +16,20 @@ export default function App() {
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // 🔥 Robust server wake-up hook
   useEffect(() => {
     let isMounted = true;
-
     const checkServer = async () => {
       try {
-        const res = await fetch(`${BASE_URL}/health`, {
-          cache: "no-store",
-        });
-
+        const res = await fetch(`${BASE_URL}/health`, { cache: "no-store" });
         if (res.ok && isMounted) {
           setServerReady(true);
           setLoadingServer(false);
           return;
         }
-      } catch (err) {
-        // ignore errors, retry
-      }
-
+      } catch (err) {}
       setTimeout(checkServer, 5000);
     };
-
     checkServer();
-
     return () => {
       isMounted = false;
     };
@@ -40,155 +37,207 @@ export default function App() {
 
   const downloadBlob = async (res, fallbackName) => {
     const blob = await res.blob();
-
-    const disposition = res.headers.get("Content-Disposition");
-    let filename = fallbackName;
-
-    if (disposition && disposition.includes("filename=")) {
-      filename = disposition.split("filename=")[1];
-    }
-
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = filename;
+    a.download = fallbackName;
     a.click();
   };
 
   const handleSingleUpload = async (endpoint) => {
     if (!file) return alert("Select a file first");
-
     setLoading(true);
-
     const formData = new FormData();
     formData.append("file", file);
-
     try {
       const res = await fetch(`${BASE_URL}${endpoint}`, {
         method: "POST",
         body: formData,
       });
-
-      await downloadBlob(res, "output");
-    } catch (err) {
+      await downloadBlob(res, "processed_file");
+    } catch {
       alert("Request failed");
     }
-
     setLoading(false);
   };
 
-  const handleMultiUpload = async () => {
-    if (!files.length) return alert("Select images first");
-
-    setLoading(true);
-
-    const formData = new FormData();
-    files.forEach((f) => formData.append("files", f));
-
-    try {
-      const res = await fetch(`${BASE_URL}/pdf/images_to_pdf`, {
-        method: "POST",
-        body: formData,
-      });
-
-      await downloadBlob(res, "output.pdf");
-    } catch (err) {
-      alert("Request failed");
-    }
-
-    setLoading(false);
-  };
-
-  // 🔥 Server loading screen (Render cold start)
   if (loadingServer) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-black text-white text-xl">
-        Waking up server... ⏳ (can take ~2-5 min)
+      <div className="fixed inset-0 flex flex-col items-center justify-center bg-white text-slate-900 gap-4">
+        <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
+        <p className="text-lg font-medium animate-pulse">
+          Waking up server... (2-5 min)
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
-      <h1 className="text-3xl font-bold">Converter Dashboard</h1>
+    <div className="min-h-screen bg-slate-50 py-12 px-4">
+      <div className="max-w-4xl mx-auto space-y-10">
+        {/* Hero Header */}
+        <header className="text-center space-y-3">
+          <div className="inline-flex items-center justify-center p-2 bg-blue-100 rounded-full mb-2">
+            <Zap className="w-6 h-6 text-blue-600" />
+          </div>
+          <h1 className="text-5xl font-black text-slate-900 tracking-tight">
+            MakeItDone Dashboard
+          </h1>
+          <p className="text-slate-500 text-lg">
+            Simple, powerful, and fast file utilities.
+          </p>
+        </header>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Image Conversion */}
+          <SectionCard
+            title="Image Conversion"
+            icon={<ImageIcon className="w-5 h-5 text-blue-500" />}
+          >
+            <FileInput onChange={(e) => setFile(e.target.files[0])} />
+            <div className="grid grid-cols-2 gap-2 mt-4">
+              <CustomButton
+                onClick={() => handleSingleUpload("/images/png_to_jpg")}
+              >
+                PNG to JPG
+              </CustomButton>
+              <CustomButton
+                variant="outline"
+                onClick={() => handleSingleUpload("/images/jpg_to_png")}
+              >
+                JPG to PNG
+              </CustomButton>
+            </div>
+          </SectionCard>
+
+          {/* Image Optimization */}
+          <SectionCard
+            title="Optimization"
+            icon={<Zap className="w-5 h-5 text-orange-500" />}
+          >
+            <FileInput onChange={(e) => setFile(e.target.files[0])} />
+            <div className="flex flex-col gap-2 mt-4">
+              <CustomButton
+                onClick={() => handleSingleUpload("/images/compress_to_200kb")}
+              >
+                Compress to 200KB
+              </CustomButton>
+              <CustomButton
+                variant="ghost"
+                onClick={() =>
+                  handleSingleUpload("/images/remove_transparency")
+                }
+              >
+                Remove Transparency
+              </CustomButton>
+            </div>
+          </SectionCard>
+
+          {/* PDF Tools */}
+          <SectionCard
+            title="PDF Management"
+            icon={<FileType className="w-5 h-5 text-red-500" />}
+            className="md:col-span-2"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="space-y-3">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Images to PDF
+                </label>
+                <FileInput
+                  multiple
+                  onChange={(e) => setFiles([...e.target.files])}
+                />
+                <CustomButton
+                  className="w-full"
+                  onClick={() => handleSingleUpload("/pdf/images_to_pdf")}
+                >
+                  Create PDF
+                </CustomButton>
+              </div>
+              <div className="space-y-3">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  PDF to Images
+                </label>
+                <FileInput onChange={(e) => setFile(e.target.files[0])} />
+                <CustomButton
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => handleSingleUpload("/pdf/pdf_to_images")}
+                >
+                  Extract to ZIP
+                </CustomButton>
+              </div>
+            </div>
+          </SectionCard>
+        </div>
+      </div>
+
+      {/* Global Loading Overlay */}
       {loading && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center text-white text-lg">
-          Processing... ⏳
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-white p-8 rounded-2xl shadow-2xl flex flex-col items-center gap-4">
+            <Loader2 className="w-12 h-12 animate-spin text-blue-600" />
+            <p className="font-bold text-slate-800 text-xl tracking-tight">
+              Processing File...
+            </p>
+          </div>
         </div>
       )}
-
-      {/* Image Convert */}
-      <div className="border p-4 rounded shadow space-y-3">
-        <h2 className="text-xl font-semibold">Image Convert</h2>
-        <input type="file" onChange={(e) => setFile(e.target.files[0])} />
-        <div className="flex gap-2">
-          <button
-            onClick={() => handleSingleUpload("/images/png_to_jpg")}
-            className="px-4 py-2 bg-black text-white rounded"
-          >
-            PNG → JPG
-          </button>
-          <button
-            onClick={() => handleSingleUpload("/images/jpg_to_png")}
-            className="px-4 py-2 bg-black text-white rounded"
-          >
-            JPG → PNG
-          </button>
-        </div>
-      </div>
-
-      {/* Compress */}
-      <div className="border p-4 rounded shadow space-y-3">
-        <h2 className="text-xl font-semibold">Compress Image</h2>
-        <input type="file" onChange={(e) => setFile(e.target.files[0])} />
-        <button
-          onClick={() => handleSingleUpload("/images/compress_to_200kb")}
-          className="px-4 py-2 bg-black text-white rounded"
-        >
-          Compress to 200KB
-        </button>
-      </div>
-
-      {/* Remove Transparency */}
-      <div className="border p-4 rounded shadow space-y-3">
-        <h2 className="text-xl font-semibold">Remove Transparency</h2>
-        <input type="file" onChange={(e) => setFile(e.target.files[0])} />
-        <button
-          onClick={() => handleSingleUpload("/images/remove_transparency")}
-          className="px-4 py-2 bg-black text-white rounded"
-        >
-          Remove Transparency
-        </button>
-      </div>
-
-      {/* Images → PDF */}
-      <div className="border p-4 rounded shadow space-y-3">
-        <h2 className="text-xl font-semibold">Images → PDF</h2>
-        <input
-          multiple
-          type="file"
-          onChange={(e) => setFiles([...e.target.files])}
-        />
-        <button
-          onClick={handleMultiUpload}
-          className="px-4 py-2 bg-black text-white rounded"
-        >
-          Convert to PDF
-        </button>
-      </div>
-
-      {/* PDF → Images */}
-      <div className="border p-4 rounded shadow space-y-3">
-        <h2 className="text-xl font-semibold">PDF → Images</h2>
-        <input type="file" onChange={(e) => setFile(e.target.files[0])} />
-        <button
-          onClick={() => handleSingleUpload("/pdf/pdf_to_images")}
-          className="px-4 py-2 bg-black text-white rounded"
-        >
-          Convert to ZIP
-        </button>
-      </div>
     </div>
   );
 }
+
+/* --- Styled Components --- */
+
+const SectionCard = ({ title, icon, children, className = "" }) => (
+  <div
+    className={`bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow ${className}`}
+  >
+    <div className="flex items-center gap-2 mb-6">
+      {icon}
+      <h2 className="text-xl font-bold text-slate-800">{title}</h2>
+    </div>
+    {children}
+  </div>
+);
+
+const CustomButton = ({
+  children,
+  onClick,
+  variant = "primary",
+  className = "",
+}) => {
+  const styles = {
+    primary: "bg-slate-900 text-white hover:bg-slate-800 shadow-sm",
+    outline:
+      "border border-slate-200 bg-transparent text-slate-700 hover:bg-slate-50",
+    ghost: "bg-slate-100 text-slate-600 hover:bg-slate-200",
+  };
+  return (
+    <button
+      onClick={onClick}
+      className={`px-4 py-2.5 rounded-lg font-semibold text-sm transition-all active:scale-95 ${styles[variant]} ${className}`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const FileInput = ({ multiple = false, onChange }) => (
+  <div className="relative group">
+    <input
+      type="file"
+      multiple={multiple}
+      onChange={onChange}
+      className="block w-full text-sm text-slate-500
+        file:mr-4 file:py-2 file:px-4
+        file:rounded-full file:border-0
+        file:text-sm file:font-semibold
+        file:bg-blue-50 file:text-blue-700
+        hover:file:bg-blue-100 cursor-pointer
+        border border-dashed border-slate-300 rounded-xl p-4
+        group-hover:border-blue-400 transition-colors"
+    />
+  </div>
+);
