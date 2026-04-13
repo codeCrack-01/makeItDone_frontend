@@ -70,7 +70,7 @@ export default function App() {
     files.forEach((f) => formData.append("files", f));
 
     try {
-      const res = await fetch(`${BASE_URL}/pdf/images_to_pdf`, {
+      const res = await fetch(`${BASE_URL}pdf/images_to_pdf`, {
         method: "POST",
         body: formData,
       });
